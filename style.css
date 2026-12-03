@@ -198,3 +198,12 @@ h3{font-family:"Oswald","PT Sans Narrow",sans-serif;font-weight:600}
 .counter{display:inline-block;background:var(--ink);color:var(--wheat);padding:3px 10px;border-radius:4px}
 .district .ph{border:2px solid var(--ink)}
 .voter .av{border:3px solid var(--ink)}
+.poster .stk{position:absolute;bottom:17%;z-index:2;filter:drop-shadow(0 0 0 #fff) drop-shadow(2px 3px 0 #0006)}
+.poster .stk svg{width:100%;height:auto;display:block}
+.poster .stk svg{paint-order:stroke}
+.poster .band{z-index:3}
+.posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px;margin-bottom:16px}
+.place{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--wheat);display:grid;place-items:center;font:700 1.3rem "Oswald","PT Sans Narrow",sans-serif}
+.res-row:first-of-type .place{background:var(--wheat);color:var(--ink);border:3px solid var(--ink)}
+.party.taken{opacity:.5;cursor:not-allowed;box-shadow:none}
+.takenby{display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:.8rem;padding:2px 8px;border-radius:4px;margin-bottom:6px}

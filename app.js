@@ -5,16 +5,16 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
 const fmt = n => Math.round(n).toLocaleString('ru-RU');
-const KEY = 'zc-volby-v1';
+const KEY = 'zc-volby-v2';
 
 const STEPS = [
   { id: 'start', label: 'Штаб' }, { id: 'city', label: 'Город' }, { id: 'party', label: 'Партия' },
   { id: 'look', label: 'Образ' }, { id: 'bio', label: 'Биография' }, { id: 'prog', label: 'Программа' },
-  { id: 'camp', label: 'Кампания' }, { id: 'vote', label: 'Выборы' }, { id: 'review', label: 'Разбор' }
+  { id: 'camp', label: 'Кампания' }, { id: 'reg', label: 'Регистрация' }, { id: 'board', label: 'Табло' }, { id: 'review', label: 'Разбор' }
 ];
 
-const fresh = () => ({ step: 0, team: '', members: '', party: null, name: '', face: 'm2', outfit: 'shirt', bg: 'center', detail: 'none',
-  prof: null, origin: null, points: [], slogan: '', custom: '', channels: Object.fromEntries(CHANNELS.map(c => [c.id, 0])), endorse: [], voted: false });
+const fresh = () => ({ step: 0, room: '', team: '', members: '', party: null, name: '', face: 'm2', outfit: 'shirt', bg: 'center', detail: 'none',
+  prof: null, origin: null, points: [], slogan: '', custom: '', channels: Object.fromEntries(CHANNELS.map(c => [c.id, 0])), endorse: [], submitted: false });
 let S = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.channels) S = Object.assign(fresh(), s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -72,6 +72,19 @@ function avatar(o) {
     <ellipse cx="100" cy="104" rx="39" ry="47" fill="${skin}"/>${hairFront}${face}${extra}</svg>`;
 }
 
+
+// наклейки-детали поверх фото
+const ST = 'stroke="#111" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+const STICK = {
+  helmet: `<svg viewBox="0 0 120 80"><g ${ST}><path d="M14 58Q14 14 60 12Q106 14 106 58Z" fill="#ffcc1a"/><path d="M50 13Q60 8 70 13L72 56H48Z" fill="#ffd84d"/><path d="M4 58H116Q118 68 108 68H12Q2 68 4 58Z" fill="#e0a800"/></g><path d="M24 50Q26 26 46 20" stroke="#fff8" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+  child: `<svg viewBox="0 0 80 150"><g ${ST}><path d="M18 150V96Q18 82 40 82Q62 82 62 96V150Z" fill="#ff7a59"/><path d="M18 100L4 66M62 100L76 66" stroke-width="9" stroke="#111"/><path d="M18 100L4 66M62 100L76 66" stroke-width="5" stroke="#f3c7a4"/><circle cx="40" cy="58" r="22" fill="#f3c7a4"/><path d="M18 54Q20 30 40 32Q62 30 62 54Q54 40 40 42Q26 40 18 54Z" fill="#c98a3c"/></g><circle cx="33" cy="58" r="2.6" fill="#111"/><circle cx="47" cy="58" r="2.6" fill="#111"/><path d="M33 67Q40 73 47 67" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M28 118H52" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`,
+  bike: `<svg viewBox="0 0 160 100"><g ${ST} fill="none"><circle cx="34" cy="66" r="26" stroke-width="6" stroke="#111"/><circle cx="126" cy="66" r="26" stroke-width="6" stroke="#111"/><circle cx="34" cy="66" r="26" stroke="#9aa4ad" stroke-width="2"/><circle cx="126" cy="66" r="26" stroke="#9aa4ad" stroke-width="2"/></g><g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M34 66L64 30H112L126 66M64 30L80 66H34M112 30L80 66M60 22H74M108 30L104 14H120" stroke="#111" stroke-width="9"/><path d="M34 66L64 30H112L126 66M64 30L80 66H34M112 30L80 66M60 22H74M108 30L104 14H120" stroke="#1fa35a" stroke-width="5"/></g><circle cx="80" cy="66" r="5" fill="#111"/></svg>`,
+  book: `<svg viewBox="0 0 90 110"><g ${ST}><rect x="10" y="8" width="70" height="94" rx="4" fill="#8a2f1f" transform="rotate(-8 45 55)"/><rect x="20" y="8" width="60" height="94" rx="3" fill="#b5432c" transform="rotate(-8 45 55)"/><rect x="28" y="30" width="44" height="12" fill="#ffcc1a" transform="rotate(-8 45 55)"/></g><path d="M30 62H66M30 72H58" stroke="#fff9" stroke-width="3" transform="rotate(-8 45 55)" stroke-linecap="round"/></svg>`,
+  dog: `<svg viewBox="0 0 130 120"><g ${ST}><path d="M30 118Q22 70 52 60Q84 54 92 82Q98 104 94 118Z" fill="#c07a3e"/><path d="M92 92Q120 90 118 62" fill="none" stroke-width="9" stroke="#111"/><path d="M92 92Q120 90 118 62" fill="none" stroke-width="5" stroke="#c07a3e"/><path d="M14 46Q10 16 40 14Q66 14 66 42Q66 64 42 66Q16 66 14 46Z" fill="#d48d4e"/><path d="M14 30Q0 34 4 58Q12 62 18 50Z" fill="#7a4a24"/><path d="M58 22Q72 20 70 46Q62 48 58 40Z" fill="#7a4a24"/><ellipse cx="38" cy="52" rx="11" ry="8" fill="#f2d2a8"/><path d="M40 118V96M64 118V100" fill="none"/></g><circle cx="28" cy="38" r="3.2" fill="#111"/><circle cx="48" cy="38" r="3.2" fill="#111"/><ellipse cx="38" cy="48" rx="5" ry="3.6" fill="#111"/><path d="M38 52Q38 58 32 58M38 52Q38 58 44 58" stroke="#111" stroke-width="2" fill="none"/><path d="M30 70H58" stroke="#e3261b" stroke-width="5" stroke-linecap="round"/></svg>`
+};
+const STICK_POS = { helmet: 'left:3%;width:34%', child: 'left:2%;width:26%', bike: 'right:2%;width:52%', book: 'right:5%;width:26%', dog: 'right:2%;width:38%' };
+function sticker(id) { return STICK[id] ? `<div class="stk" style="${STICK_POS[id]}">${STICK[id]}</div>` : ''; }
+
 function candFigure(c) {
   const f = byId(LOOK.face, c.face);
   if (Z.PHOTO_FILES.cand) return `<img src="${src(`img/cand/${c.face}-${c.outfit}.webp`)}" alt="">`;
@@ -94,11 +107,10 @@ const photo = key => `url('${PHOTOS[key]}')`;
 
 function poster(c, opts = {}) {
   const p = byId(PARTIES, c.party) || { color: '#555', name: 'Партия не выбрана', id: null };
-  const dl = c.detail && c.detail !== 'none' ? lc(byId(LOOK.detail, c.detail).label) : '';
-  const det = dl && (c.detail === 'bike' || Z.PHOTO_FILES.cand) ? `<span class="det">${dl}</span>` : '';
+  const det = Z.PHOTO_FILES.cand && c.detail ? sticker(c.detail) : '';
   return `<div class="poster" style="--pc:${p.color};background-image:${photo(c.bg)}">
     <div class="shade"></div>
-    <div class="slog">${esc(c.slogan || '')}</div>
+    ${c.slogan ? `<div class="slog">${esc(c.slogan)}</div>` : ''}
     ${p.id ? `<div class="num">${logo(p.id, 34)}</div>` : ''}
     <div class="fig">${candFigure(c)}</div>${det}
     <div class="band"><div class="nm">${esc(c.name || 'Имя кандидата')}</div><div class="pt">${esc(p.name)}</div></div></div>`;
@@ -112,17 +124,18 @@ function myCand() {
 const spent = () => Object.values(S.channels).reduce((a, b) => a + b, 0);
 function stepOk(i) {
   switch (STEPS[i].id) {
-    case 'start': return S.team.trim().length > 1;
+    case 'start': return S.team.trim().length > 1 && normRoom(S.room).length > 1;
     case 'party': return !!S.party;
     case 'bio': return S.name.trim().length > 2 && S.prof && S.origin;
     case 'prog': return S.points.length === 5 && (S.slogan || S.custom.trim());
     case 'camp': return spent() === 10 && S.endorse.length === 2;
-    case 'vote': return S.voted;
+    case 'reg': return !!S.submitted;
+    case 'board': { const b = BOARDS[normRoom(S.room)]; return !!(b && b.closed && S.submitted); }
     default: return true;
   }
 }
 const firstBad = () => { for (let i = 0; i < STEPS.length; i++) if (!stepOk(i)) return i; return STEPS.length - 1; };
-const locked = () => S.voted;
+const locked = () => !!S.submitted;
 function act(fn) { return (...a) => { if (locked()) return; fn(...a); save(); render(); }; }
 
 // ---------- экраны ----------
@@ -138,15 +151,19 @@ V.start = () => `
     <h2>Задача штаба</h2>
     <p>Соберите кандидата, за которого проголосуют жители Хлебнице: выберите партию, внешность, биографию, программу из пяти пунктов, каналы агитации и союзников. Потом пройдут выборы. В 40 000 избирателей входят 16 типичных жителей, у каждого свои заботы, привычки и тип политической культуры.</p>
     <p>Программа должна соответствовать идеологии партии. Если коммунист обещает приватизацию, а зелёный фотографируется в костюме у доменной печи, внимательные избиратели это заметят.</p>
-    <p class="mute small">Голосование проходит один раз. После подсчёта откроется разбор: кто за вас проголосовал, кто не пришёл и кто проголосовал назло.</p>
+    <p>Штабы вашей группы соревнуются друг с другом: все зарегистрированные кандидаты встретятся в одном бюллетене и будут отбирать голоса у соперников. Если два штаба выберут одну партию, её сторонники разделят голоса между ними. Итоги появятся на общем табло, когда преподаватель закроет выборы. Там же видны результаты других групп.</p>
+    <p class="mute small">После итогов откроется разбор: кто за вас проголосовал, кто не пришёл и кто проголосовал назло.</p>
   </div>
   <div class="card">
+    <div class="field"><label for="room">Учебная группа</label><input type="text" id="room" maxlength="20" placeholder="Например: Э-116" value="${esc(S.room)}" autocapitalize="characters"><div class="small mute" style="margin-top:4px">Все штабы одной группы пишут её одинаково: они попадут в один бюллетень.</div></div>
     <div class="field"><label for="team">Название штаба</label><input type="text" id="team" maxlength="40" placeholder="Например: Штаб №3" value="${esc(S.team)}"></div>
-    <div class="field"><label for="members">Состав штаба (имена и группа)</label><textarea id="members" placeholder="Иванов, Петрова, Сидоров, Э-116">${esc(S.members)}</textarea></div>
+    <div class="field"><label for="members">Состав штаба (имена и группа)</label><textarea id="members" placeholder="Иванов, Петрова, Сидоров">${esc(S.members)}</textarea></div>
   </div>
   <p class="credit">Страна, город, партии, кандидаты и избиратели вымышлены. Фотографии городских видов найдены через Google Картинки и используются в учебных целях; источники: ${Object.values(PHOTOS).map(u => `<a href="${u}" target="_blank" rel="noopener">${new URL(u).hostname}</a>`).join(', ')}.</p>`;
 V.start.bind = () => {
   $('#team').oninput = e => { if (locked()) return; S.team = e.target.value; save(); renderBar(); renderSteps(); };
+  $('#room').oninput = e => { if (locked()) return; S.room = e.target.value; save(); renderBar(); renderSteps(); };
+  $('#room').onchange = () => loadBoard(S.room);
   $('#members').oninput = e => { if (locked()) return; S.members = e.target.value; save(); };
 };
 
@@ -181,10 +198,10 @@ V.city.bind = () => {
 };
 
 V.party = () => `
-  <h2>Партия</h2><p>Выберите партию, от которой идёт ваш кандидат${S.party ? '' : ' (или ту, которую назначил преподаватель)'}. Её идеология задаёт рамки: что кандидату можно обещать, а что выдаст в нём чужака.</p>
-  <div class="grid g2">${PARTIES.map(p => `<div class="card party ${S.party === p.id ? 'on' : ''}" style="--pc:${p.color}" data-p="${p.id}">
-    ${logo(p.id)}<div class="ideo">${p.ideology}</div><h3>${p.name}</h3><p class="small">${p.core}</p>
-    <p class="small"><b>Никогда не поддержит:</b> ${p.never}</p></div>`).join('')}</div>`;
+  <h2>Партия</h2><p>Выберите партию, от которой идёт ваш кандидат. Её идеология задаёт рамки: что кандидату можно обещать, а что выдаст в нём чужака. Если два штаба выдвинут кандидатов от одной партии, её сторонники разделят голоса между ними, как бывает при расколе партии.</p>
+  <div class="grid g2">${PARTIES.map(p => { const tk = takenBy()[p.id]; return `<div class="card party ${S.party === p.id ? 'on' : ''}" style="--pc:${p.color}" data-p="${p.id}">
+    ${logo(p.id)}<div class="ideo">${p.ideology}</div><h3>${p.name}</h3>${tk ? `<div class="takenby">Уже выбрали: ${tk.map(esc).join(', ')}. Голоса разделятся</div>` : ''}<p class="small">${p.core}</p>
+    <p class="small"><b>Никогда не поддержит:</b> ${p.never}</p></div>`; }).join('')}</div>`;
 V.party.bind = () => document.querySelectorAll('[data-p]').forEach(el => el.onclick = act(() => { S.party = el.dataset.p; }));
 
 function optRow(cat, list, cls = '') {
@@ -201,13 +218,13 @@ V.look = () => `
   </div></div>`;
 V.look.bind = () => document.querySelectorAll('[data-c]').forEach(b => b.onclick = act(() => { S[b.dataset.c] = b.dataset.o; }));
 
-const NAMES = { m: ['Томаш Рыба', 'Иржи Козел', 'Вит Мареш', 'Ондржей Блажек'], f: ['Ева Добешова', 'Мартина Шимкова', 'Зузана Покорна', 'Алжбета Фукова'] };
+const NAMES = { m: ['Петар Новак', 'Адам Лукач', 'Матей Попа', 'Олег Ковальчук'], f: ['Ева Тот', 'Марта Зелинская', 'Зузана Петреску', 'Ольга Шандор'] };
 V.bio = () => {
   const g = byId(LOOK.face, S.face).g;
-  return `<h2>Биография</h2><p>Кем кандидат работал до политики и откуда он родом. Избиратели доверяют «своим»: сталевару в Оцеларне, фермеру в Луги.</p>
+  return `<h2>Биография</h2><p>Кем кандидат работал до политики и откуда он родом. Избиратели доверяют «своим»: сталевару в заводском районе, фермеру в Луги.</p>
   <div class="editor"><div class="preview">${poster(myCand())}</div><div>
    <div class="field"><label for="nm">Имя и фамилия</label><input type="text" id="nm" maxlength="32" placeholder="${NAMES[g][hash(S.team) % 4]}" value="${esc(S.name)}">
-     <div class="small mute" style="margin-top:4px">Имена в Земе хлеба звучат по-чешски: ${NAMES[g].join(', ')}.</div></div>
+     <div class="small mute" style="margin-top:4px">Например: ${NAMES[g].join(', ')}.</div></div>
    <div class="field"><span class="lab">Профессия до политики</span>${optRow('prof', LOOK.prof)}</div>
    <div class="field"><span class="lab">Происхождение</span>${optRow('origin', LOOK.origin)}</div>
   </div></div>`;
@@ -253,60 +270,198 @@ V.camp.bind = () => {
     if (i >= 0) S.endorse.splice(i, 1); else if (S.endorse.length < 2) S.endorse.push(id); }));
 };
 
-// ---------- выборы ----------
-function cands() { return PARTIES.map(p => p.id === S.party ? myCand() : Z.botCandidate(p.id)); }
-let RES = null;
-function result() { if (!RES) RES = Z.simulate(cands()); return RES; }
-const meIdx = r => r.cands.findIndex(c => c.me);
+// ---------- избирком (общая таблица) ----------
+const API = Z.API_URL;
+let BOARD = null;          // { room, closed, teams:[...] }
+let BOARD_ERR = '';
+let ROOMS = [];
+let VIEW_ROOM = null;      // группа, которую смотрим на табло
+const normRoom = r => String(r || '').trim().toUpperCase().replace(/\s+/g, '');
+async function api(params) {
+  if (!API) throw new Error('Табло ещё не подключено');
+  const r = await fetch(API + '?' + new URLSearchParams(params).toString(), { redirect: 'follow' });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Ошибка избиркома'); return j;
+}
+const BOARDS = {};
+async function loadBoard(room) {
+  room = normRoom(room); if (!room) return null;
+  try { const j = await api({ action: 'list', room }); BOARDS[room] = j; BOARD_ERR = ''; return j; }
+  catch (e) { BOARD_ERR = e.message; return BOARDS[room] || null; }
+}
+async function loadRooms() { try { ROOMS = (await api({ action: 'rooms' })).rooms; } catch (e) {} }
 
-V.vote = () => {
-  if (!S.voted) {
-    const ready = firstBad() >= STEPS.findIndex(s => s.id === 'vote');
-    const cred = Z.credibility(myCand());
-    return `<div class="hero" style="background-image:${photo('polling')};min-height:200px"><div class="in"><h1>День выборов</h1><p>Участки открыты с 8:00 до 22:00. Голосование проводится один раз.</p></div></div>
-    <div class="grid g2"><div style="max-width:300px;margin:0 auto;width:100%">${poster(myCand())}</div><div class="card">
-      <h3>Ваш кандидат</h3><p>${esc(S.name || '—')}, ${S.prof ? lc(byId(LOOK.prof, S.prof).label) : '—'}, ${S.origin ? lc(byId(LOOK.origin, S.origin).label) : '—'}.</p>
-      <p><b>Программа:</b></p><ol class="small">${S.points.map(id => `<li>${byId(POINTS, id).text}</li>`).join('')}</ol>
-      <p class="small"><b>Союзники:</b> ${S.endorse.map(e => byId(ENDORSE, e).label).join(', ') || '—'}</p>
-      <p class="small mute">Соперники: ${PARTIES.filter(p => p.id !== S.party).map(p => `${Z.BOTS[p.id].name} (${p.short})`).join(', ')}.</p>
-      ${ready ? '' : '<div class="warn small">Не все этапы заполнены. Вернитесь к отмеченным этапам.</div>'}
-      ${ready && cred.issues.some(i => i.sev === 2) ? '<p class="small mute">Перед голосованием проверьте программу ещё раз: последнее слово за штабом.</p>' : ''}
-      <button class="btn red" id="go" ${ready ? '' : 'disabled'} style="width:100%;margin-top:6px">Провести выборы</button></div></div>`;
-  }
-  const r = result(), mi = meIdx(r), me = r.cands[mi], place = r.order.indexOf(mi) + 1;
-  const top = r.order[0], second = r.order[1];
+// проверка данных, пришедших из таблицы
+function clean(raw, team) {
+  const c = raw || {}; const one = (list, v, d) => list.some(x => x.id === v) ? v : d;
+  const party = PARTIES.some(p => p.id === c.party) ? c.party : null; if (!party) return null;
+  const points = (Array.isArray(c.points) ? c.points : []).filter(id => POINTS.some(p => p.id === id)).slice(0, 5);
+  const channels = {}; let sum = 0;
+  CHANNELS.forEach(ch => { const n = Math.max(0, Math.min(10, parseInt((c.channels || {})[ch.id]) || 0)); channels[ch.id] = n; sum += n; });
+  if (sum > 10) CHANNELS.forEach(ch => channels[ch.id] = 0);
+  const endorse = (Array.isArray(c.endorse) ? c.endorse : []).filter(id => ENDORSE.some(e => e.id === id)).slice(0, 2);
+  return { party, name: String(c.name || 'Без имени').slice(0, 32), slogan: String(c.slogan || '').slice(0, 44), team: String(team || ''),
+    face: one(LOOK.face, c.face, 'm2'), outfit: one(LOOK.outfit, c.outfit, 'shirt'), bg: one(LOOK.bg, c.bg, 'center'),
+    detail: one(LOOK.detail, c.detail, 'none'), prof: one(LOOK.prof, c.prof, 'lawyer'), origin: one(LOOK.origin, c.origin, 'center'),
+    points, channels, endorse };
+}
+// общий бюллетень: кандидаты штабов + боты на свободные партии (порядок фиксирован, итог у всех одинаковый)
+function ballot(board, meTeam) {
+  const byParty = {};
+  (board ? board.teams : []).forEach(t => { const c = clean(t.cand, t.team); if (c) (byParty[c.party] = byParty[c.party] || []).push(c); });
+  const out = [];
+  PARTIES.forEach(p => {
+    const list = (byParty[p.id] || []).sort((x, y) => x.team.localeCompare(y.team));
+    if (!list.length) out.push(Z.botCandidate(p.id));
+    list.forEach(c => out.push({ ...c, split: list.length, me: !!meTeam && c.team.toLowerCase() === meTeam.trim().toLowerCase() }));
+  });
+  return out;
+}
+const RESC = {};
+function resultFor(room, meTeam) {
+  const b = BOARDS[normRoom(room)]; if (!b) return null;
+  const key = normRoom(room) + '|' + meTeam + '|' + JSON.stringify(b.teams);
+  if (!RESC[key]) RESC[key] = Z.simulate(ballot(b, meTeam));
+  return RESC[key];
+}
+function result() { return resultFor(S.room, S.team); }
+const meIdx = r => r.cands.findIndex(c => c.me);
+const takenBy = () => { const b = BOARDS[normRoom(S.room)]; const m = {};
+  (b ? b.teams : []).forEach(t => { if (t.team.trim().toLowerCase() !== S.team.trim().toLowerCase()) (m[t.party] = m[t.party] || []).push(t.team); }); return m; };
+
+// ---------- регистрация ----------
+let SENDING = false, SEND_ERR = '';
+V.reg = () => {
+  const ready = firstBad() >= STEPS.findIndex(s => s.id === 'reg');
+  const t = takenBy();
+  const clash = S.party && t[S.party] ? t[S.party].join('», «') : '';
+  return `<h2>Регистрация в избиркоме</h2>
+  <p>Штаб подаёт документы кандидата в избирательную комиссию группы ${esc(normRoom(S.room))}. После регистрации кандидата изменить нельзя. Все зарегистрированные кандидаты группы встретятся в одном бюллетене, свободные партии займут кандидаты без штаба.</p>
+  <div class="grid g2"><div style="max-width:300px;margin:0 auto;width:100%">${poster(myCand())}</div><div class="card">
+    <h3>${esc(S.name || '—')}</h3><p class="small">${S.prof ? byId(LOOK.prof, S.prof).label : '—'}, ${S.origin ? lc(byId(LOOK.origin, S.origin).label) : '—'}. Партия «${S.party ? byId(PARTIES, S.party).name : '—'}».</p>
+    <p><b>Программа:</b></p><ol class="small">${S.points.map(id => `<li>${byId(POINTS, id).text}</li>`).join('')}</ol>
+    <p class="small"><b>Союзники:</b> ${S.endorse.map(e => byId(ENDORSE, e).label).join(', ') || '—'}</p>
+    ${S.submitted ? `<div class="good"><b>Кандидат зарегистрирован.</b> Переходите к табло.</div>` :
+      `${ready ? '' : '<div class="warn small">Не все этапы заполнены.</div>'}
+       ${clash ? `<div class="warn small">От этой партии уже идёт кандидат штаба «${esc(clash)}». Сторонники партии разделят голоса между вами.</div>` : ''}
+       ${SEND_ERR ? `<div class="warn small">${esc(SEND_ERR)}</div>` : ''}
+       <button class="btn red" id="send" ${ready && !SENDING ? '' : 'disabled'} style="width:100%">${SENDING ? 'Отправляем…' : 'Зарегистрировать кандидата'}</button>`}
+  </div></div>`;
+};
+V.reg.bind = () => {
+  const b = $('#send'); if (!b) return;
+  b.onclick = async () => {
+    if (!window.confirm('Зарегистрировать кандидата? После этого изменить его будет нельзя.')) return;
+    SENDING = true; SEND_ERR = ''; render();
+    try {
+      const j = await api({ action: 'submit', room: normRoom(S.room), team: S.team.trim(), members: S.members, data: JSON.stringify(myCand()) });
+      BOARDS[j.room] = j; S.submitted = true; save(); SENDING = false; go2(STEPS.findIndex(s => s.id === 'board'));
+    } catch (e) { SENDING = false; SEND_ERR = e.message; render(); }
+  };
+};
+
+// ---------- табло ----------
+let ANIM_DONE = {};
+function resultsHTML(room, meTeam) {
+  const r = resultFor(room, meTeam); if (!r) return '';
+  const mi = meIdx(r), top = r.order[0], second = r.order[1];
+  const tag = c => c.bot ? '<span class="small mute">без штаба</span>' : `<span class="small">штаб «${esc(c.team)}»</span>`;
   let verdict;
-  if (place === 1 && me.pct > 50) verdict = `<div class="good"><b>${esc(me.name)} побеждает в первом туре.</b></div>`;
-  else if (place <= 2) verdict = `<div class="good"><b>${esc(me.name)} выходит во второй тур</b> (${place}-е место). Никто не набрал больше 50%, через две недели сойдутся ${esc(r.cands[top].name)} и ${esc(r.cands[second].name)}.</div>`;
-  else verdict = `<div class="warn"><b>${place}-е место.</b> Во второй тур выходят ${esc(r.cands[top].name)} (${byId(PARTIES, r.cands[top].party).short}) и ${esc(r.cands[second].name)} (${byId(PARTIES, r.cands[second].party).short}).</div>`;
-  return `<h2>Итоги выборов старосты Хлебнице</h2>${verdict}
-   <div class="kpi"><div><b>${me.pct.toFixed(1)}%</b><span>за вашего кандидата</span></div><div><b>${r.turnout.toFixed(1)}%</b><span>явка</span></div><div><b>${fmt(r.spoiled)}</b><span>испорченных бюллетеней</span></div></div>
-   <div class="card">${r.order.map(i => { const c = r.cands[i], p = byId(PARTIES, c.party);
-     return `<div class="res-row ${c.me ? 'me' : ''}"><div class="av">${c.me ? candFigure(c) : logo(c.party, 44)}</div><div><b>${esc(c.name)}</b> <span class="small mute">${p.name}</span>
+  const w = r.cands[top];
+  if (w.pct > 50) verdict = `<div class="good"><b>${esc(w.name)} побеждает в первом туре</b> (${byId(PARTIES, w.party).name}${w.bot ? '' : `, штаб «${esc(w.team)}»`}).</div>`;
+  else verdict = `<div class="good"><b>Второй тур:</b> ${esc(w.name)} (${byId(PARTIES, w.party).short}) и ${esc(r.cands[second].name)} (${byId(PARTIES, r.cands[second].party).short}). Никто не набрал больше 50%.</div>`;
+  const teamsRank = r.order.filter(i => !r.cands[i].bot);
+  const splits = PARTIES.filter(p => r.cands.filter(c => c.party === p.id).length > 1);
+  const splitNote = splits.length ? `<div class="warn small"><b>Раскол:</b> ${splits.map(p => `от партии «${p.name}» шли ${r.cands.filter(c => c.party === p.id).map(c => esc(c.name)).join(' и ')}`).join('; ')}. Сторонники партии разделили голоса.</div>` : '';
+  return `${verdict}${splitNote}
+   <div class="kpi"><div><b>${mi >= 0 ? r.cands[mi].pct.toFixed(1) + '%' : teamsRank.length}</b><span>${mi >= 0 ? 'у вашего кандидата' : 'штабов в борьбе'}</span></div><div><b>${r.turnout.toFixed(1)}%</b><span>явка</span></div><div><b>${fmt(r.spoiled)}</b><span>испорченных бюллетеней</span></div></div>
+   <div class="card"><h3>Рейтинг штабов</h3>${teamsRank.map((i, k) => { const c = r.cands[i], p = byId(PARTIES, c.party);
+     return `<div class="res-row ${c.me ? 'me' : ''}"><div class="place">${k + 1}</div><div><b>${esc(c.team)}</b> <span class="small mute">· ${esc(c.name)}, ${p.short}</span>
+     <div class="bar-o"><div class="bar-i" style="width:${c.pct}%;background:${p.color}"></div></div></div><div class="pct">${c.pct.toFixed(1)}%</div></div>`; }).join('') || '<p class="mute">Ни один штаб не зарегистрировал кандидата.</p>'}</div>
+   <div class="card"><h3>Все кандидаты</h3>${r.order.map(i => { const c = r.cands[i], p = byId(PARTIES, c.party);
+     return `<div class="res-row ${c.me ? 'me' : ''}"><div class="av">${c.bot ? logo(c.party, 44) : candFigure(c)}</div><div><b>${esc(c.name)}</b> <span class="small mute">${p.name}</span><br>${tag(c)}
      <div class="bar-o"><div class="bar-i" style="width:${c.pct}%;background:${p.color}"></div></div></div><div class="pct">${c.pct.toFixed(1)}%</div></div>`; }).join('')}
    <p class="small mute">Пришли ${fmt(r.voted)} из ${fmt(r.total)} избирателей. Проценты считаются от действительных бюллетеней.</p></div>
-   <div class="card"><h3>По районам</h3><div class="scroll-x"><table class="dt"><tr><th>Район</th><th>Явка</th><th>За вас</th><th>Лидер</th></tr>
-   ${DISTRICTS.map(d => { const bd = r.byD[d.id]; const valid = bd.voted - bd.spoiled; const lead = r.cands.reduce((a, c) => (c.byD[d.id] || 0) > (a.byD[d.id] || 0) ? c : a);
-     return `<tr><td>${d.name}</td><td class="n">${(bd.voted / bd.total * 100).toFixed(0)}%</td><td class="n">${((me.byD[d.id] || 0) / valid * 100).toFixed(1)}%</td><td>${esc(lead.name)} (${byId(PARTIES, lead.party).short})</td></tr>`; }).join('')}</table></div></div>
-   <button class="btn" id="toReview" style="width:100%">Перейти к разбору</button>`;
+   <div class="card"><h3>По районам</h3><div class="scroll-x"><table class="dt"><tr><th>Район</th><th>Явка</th><th>Лидер</th></tr>
+   ${DISTRICTS.map(d => { const bd = r.byD[d.id]; const lead = r.cands.reduce((a, c) => (c.byD[d.id] || 0) > (a.byD[d.id] || 0) ? c : a);
+     return `<tr><td>${d.name}</td><td class="n">${(bd.voted / bd.total * 100).toFixed(0)}%</td><td>${esc(lead.name)} (${byId(PARTIES, lead.party).short})</td></tr>`; }).join('')}</table></div></div>`;
+}
+function postersHTML(b) {
+  if (!b || !b.teams.length) return '<p class="mute">Пока ни один штаб не зарегистрировал кандидата.</p>';
+  return `<div class="posters">${b.teams.map(t => { const c = clean(t.cand, t.team); if (!c) return '';
+    return `<div><div style="font-size:9px">${poster(c)}</div><div class="small" style="margin-top:6px"><b>${esc(t.team)}</b></div></div>`; }).join('')}</div>`;
+}
+function roomChips(cur) {
+  const list = ROOMS.map(r => r.room); if (cur && !list.includes(cur)) list.unshift(cur);
+  if (list.length < 2) return '';
+  return `<div class="filters">${list.map(r => { const x = ROOMS.find(y => y.room === r);
+    return `<button class="chip ${r === cur ? 'on' : ''}" data-room="${esc(r)}">${esc(r)}${x ? ` · ${x.n}${x.closed ? ' · итоги' : ''}` : ''}</button>`; }).join('')}</div>`;
+}
+V.board = () => {
+  const own = normRoom(S.room); const room = VIEW_ROOM || own; const b = BOARDS[room];
+  const head = `<h2>Табло выборов</h2>${roomChips(room)}<p class="small mute">Группа ${esc(room)}${room !== own ? ' (чужая группа, только просмотр)' : ''}. Табло обновляется само.</p>`;
+  if (!b) return head + `<div class="card">${BOARD_ERR ? esc(BOARD_ERR) : 'Загружаем данные избиркома…'}</div>`;
+  if (!b.closed) return head + `<div class="card"><h3>Регистрация открыта</h3><p>Зарегистрировано штабов: <b>${b.teams.length}</b>. Итоги появятся у всех одновременно, когда преподаватель закроет выборы.</p></div>
+    <h3>Предвыборные плакаты</h3>${postersHTML(b)}`;
+  return head + resultsHTML(room, room === own ? S.team : '') + (room === own && S.submitted ? `<button class="btn" id="toReview" style="width:100%">Разбор нашей кампании</button>` : '');
 };
-V.vote.bind = () => {
-  const go = $('#go');
-  if (go) go.onclick = () => {
-    if (firstBad() < STEPS.findIndex(s => s.id === 'vote')) return;
-    if (!confirm('Провести выборы? После подсчёта изменить кандидата будет нельзя.')) return;
-    S.voted = true; save(); RES = null; countAnim();
+V.board.bind = () => {
+  document.querySelectorAll('[data-room]').forEach(b => b.onclick = async () => { VIEW_ROOM = b.dataset.room; render(); await loadBoard(VIEW_ROOM); render(); });
+  const tr = $('#toReview'); if (tr) tr.onclick = () => go2(STEPS.findIndex(s => s.id === 'review'));
+};
+
+// опрос избиркома
+let POLL = null;
+function startPoll() {
+  if (POLL) return;
+  const tick = async () => {
+    const id = TEACHER ? 'teacher' : STEPS[S.step].id;
+    if (!['party', 'reg', 'board', 'review', 'teacher'].includes(id)) return;
+    const room = TEACHER ? T_ROOM : (id === 'board' && VIEW_ROOM) || S.room; if (!normRoom(room)) return;
+    const before = JSON.stringify(BOARDS[normRoom(room)] || null);
+    const wasClosed = BOARDS[normRoom(room)] && BOARDS[normRoom(room)].closed;
+    await loadBoard(room); if (id === 'board' || TEACHER) await loadRooms();
+    const now = BOARDS[normRoom(room)];
+    if (JSON.stringify(now || null) !== before && !document.activeElement.matches('input,textarea')) {
+      if (now && now.closed && !wasClosed && !ANIM_DONE[normRoom(room)] && id === 'board') { ANIM_DONE[normRoom(room)] = 1; countAnim(room); }
+      else render();
+    }
   };
-  const tr = $('#toReview'); if (tr) tr.onclick = () => go2(STEPS.length - 1);
-};
-function countAnim() {
+  tick(); POLL = setInterval(tick, 8000);
+}
+function countAnim(room) {
   const app = $('#app'); let n = 0;
-  app.innerHTML = `<section class="screen"><div class="hero" style="background-image:${photo('counting')};min-height:220px"><div class="in"><h1>Подсчёт голосов</h1><p>Участковые комиссии вскрывают урны.</p></div></div>
+  const r = resultFor(room, S.team); const total = r ? Math.round(r.voted) : 20000;
+  app.innerHTML = `<section class="screen"><div class="hero" style="background-image:${photo('counting')};min-height:220px"><div class="in"><h1>Подсчёт голосов</h1><p>Избирком закрыл участки и вскрывает урны.</p></div></div>
     <div class="count-anim"><div class="big" id="cnt">0</div><div class="mute">бюллетеней подсчитано</div></div></section>`;
-  const total = Math.round(result().voted);
   const t = setInterval(() => { n = Math.min(total, n + Math.ceil(total / 40)); const el = $('#cnt'); if (el) el.textContent = fmt(n);
     if (n >= total) { clearInterval(t); setTimeout(() => { render(); window.scrollTo(0, 0); }, 500); } }, 50);
 }
+
+// ---------- пульт преподавателя ----------
+const TEACHER = /[?&]teacher\b/.test(location.search);
+let T_ROOM = '', T_PIN = '', T_MSG = '';
+V.teacher = () => {
+  const b = BOARDS[normRoom(T_ROOM)];
+  return `<h2>Пульт преподавателя</h2>
+  <div class="card"><div class="field"><label for="troom">Группа</label><input type="text" id="troom" value="${esc(T_ROOM)}" placeholder="Например: Э-116"></div>
+   ${ROOMS.length ? `<div class="filters">${ROOMS.map(r => `<button class="chip ${r.room === normRoom(T_ROOM) ? 'on' : ''}" data-troom="${esc(r.room)}">${esc(r.room)} · ${r.n}${r.closed ? ' · закрыто' : ''}</button>`).join('')}</div>` : ''}
+   <div class="field"><label for="tpin">PIN</label><input type="text" id="tpin" inputmode="numeric" value="${esc(T_PIN)}"></div>
+   ${T_MSG ? `<div class="warn small">${esc(T_MSG)}</div>` : ''}
+   ${b ? `<p><b>${b.teams.length}</b> штабов зарегистрировано. Выборы ${b.closed ? '<b>закрыты</b>, итоги видны всем' : '<b>открыты</b>'}.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${b.closed ? '<button class="btn ghost" id="topen" style="border-color:#111">Открыть заново</button>' : '<button class="btn red" id="tclose">Закрыть выборы и показать итоги</button>'}</div>
+   ${b.teams.length ? `<table class="dt" style="margin-top:12px"><tr><th>Штаб</th><th>Кандидат</th><th></th></tr>${b.teams.map(t => `<tr><td>${esc(t.team)}<div class="small mute">${esc(t.members)}</div></td><td>${esc((t.cand || {}).name || '')}, ${esc((byId(PARTIES, t.party) || {}).short || '')}</td><td><button class="chip" data-del="${esc(t.team)}">Удалить</button></td></tr>`).join('')}</table>` : ''}` : ''}
+  </div>
+  ${b ? (b.closed ? resultsHTML(T_ROOM, '') : `<h3>Предвыборные плакаты</h3>${postersHTML(b)}`) : ''}`;
+};
+V.teacher.bind = () => {
+  $('#troom').onchange = async e => { T_ROOM = normRoom(e.target.value); T_MSG = ''; await loadBoard(T_ROOM); render(); };
+  $('#tpin').oninput = e => { T_PIN = e.target.value.trim(); };
+  document.querySelectorAll('[data-troom]').forEach(b => b.onclick = async () => { T_ROOM = b.dataset.troom; await loadBoard(T_ROOM); render(); });
+  const run = async (action, extra = {}) => { try { const j = await api({ action, room: normRoom(T_ROOM), pin: T_PIN, ...extra }); BOARDS[j.room] = j; T_MSG = ''; await loadRooms(); } catch (e) { T_MSG = e.message; } render(); };
+  const c = $('#tclose'); if (c) c.onclick = () => { if (window.confirm('Закрыть выборы в группе ' + normRoom(T_ROOM) + '?')) run('close'); };
+  const o = $('#topen'); if (o) o.onclick = () => run('open');
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (window.confirm('Удалить штаб «' + b.dataset.del + '»?')) run('remove', { team: b.dataset.del }); });
+};
 
 // ---------- разбор ----------
 const fem = v => v.g === 'f';
@@ -355,8 +510,10 @@ function explain(r, x, mi) {
   return { cls, html: `<div class="card"><div class="voter" style="cursor:default"><div class="av">${voterFigure(v)}</div><div>${head}<div class="verdict ${cls}" style="margin-top:8px">${text}</div>${nums}</div></div></div>` };
 }
 V.review = () => {
-  if (!S.voted) return `<div class="card">Разбор откроется после выборов.</div>`;
-  const r = result(), mi = meIdx(r);
+  const r = stepOk(STEPS.findIndex(s => s.id === 'board')) ? result() : null;
+  if (!r) return `<div class="card">Разбор откроется, когда преподаватель закроет выборы.</div>`;
+  const mi = meIdx(r);
+  if (mi < 0) return `<div class="card">Кандидата вашего штаба нет в бюллетене этой группы. Возможно, преподаватель удалил регистрацию.</div>`;
   const items = r.voters.map(x => ({ x, ...explain(r, x, mi) }));
   const cred = Z.credibility(myCand());
   const abs = r.total - r.voted;
@@ -396,7 +553,7 @@ V.review = () => {
     <li>Кто из жителей голосовал «по образу», а кто «по программе»? Как это связано с типом политической культуры?</li>
     <li>Где ваш штаб пожертвовал идеологией ради голосов? Стоило ли?</li>
     <li>Чьё участие было автономным, а чьё мобилизованным?</li>
-    <li>Что нужно сделать городу, чтобы на выборы пришли Ян Голуб и Даниэл Фиала?</li></ol></div>`;
+    <li>Что нужно сделать городу, чтобы на выборы пришли Янис Озолс и Даниэл Мурешан?</li></ol></div>`;
   return `<h2>Разбор выборов</h2>
    <div class="tabs">${tabs.map(([id, l]) => `<button class="chip ${tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>${body}
    <div class="card small"><b>Штаб:</b> ${esc(S.team)}${S.members ? ` · ${esc(S.members)}` : ''}<br><b>Кандидат:</b> ${esc(S.name)} (${byId(PARTIES, S.party).name}), ${r.cands[mi].pct.toFixed(1)}%, ${r.order.indexOf(mi) + 1}-е место
@@ -404,36 +561,42 @@ V.review = () => {
 };
 V.review.bind = () => {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
-  const rs = $('#reset'); if (rs) rs.onclick = () => { if (confirm('Удалить кандидата и начать заново?')) { S = fresh(); RES = null; save(); render(); window.scrollTo(0, 0); } };
+  const rs = $('#reset'); if (rs) rs.onclick = () => { if (window.confirm('Начать новую кампанию? Нынешний кандидат останется в бюллетене группы.')) { S = fresh(); save(); render(); window.scrollTo(0, 0); } };
 };
 
 // ---------- каркас ----------
 function go2(i) { S.step = i; save(); render(); window.scrollTo(0, 0); }
 function renderSteps() {
   const fb = firstBad();
-  $('#steps').innerHTML = STEPS.map((s, i) => `<button class="${i === S.step ? 'on' : ''} ${i < S.step && stepOk(i) ? 'done' : ''}" data-s="${i}" ${i > fb && !S.voted ? 'disabled' : ''}>${i + 1}. ${s.label}</button>`).join('');
+  $('#steps').innerHTML = STEPS.map((s, i) => `<button class="${i === S.step ? 'on' : ''} ${i < S.step && stepOk(i) ? 'done' : ''}" data-s="${i}" ${i > fb && !S.submitted ? 'disabled' : ''}>${i + 1}. ${s.label}</button>`).join('');
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => go2(+b.dataset.s));
   const on = document.querySelector('.steps .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 const HINT = { start: 'Введите название штаба', party: 'Выберите партию', bio: 'Имя, профессия и происхождение', prog: 'Нужно 5 пунктов и лозунг', camp: 'Распределите 10 единиц и выберите 2 союзников' };
 function renderBar() {
   const id = STEPS[S.step].id, ok = stepOk(S.step);
-  let info = locked() && S.step < 7 ? 'Выборы прошли, кандидата изменить нельзя' : ok ? '' : (HINT[id] || '');
+  const REG = STEPS.findIndex(s => s.id === 'reg');
+  let info = locked() && S.step < REG ? 'Кандидат зарегистрирован, изменить нельзя' : ok ? '' : (HINT[id] || '');
+  if (id === 'reg' && !ok) info = '';
+  if (id === 'board' && !ok) info = 'Ждём, когда преподаватель закроет выборы';
+  if (id === 'start' && !ok) info = 'Введите группу и название штаба';
   if (id === 'camp' && !ok) info = `Ресурс: ${spent()}/10 · союзники: ${S.endorse.length}/2`;
   if (id === 'prog' && !ok) info = `Пунктов: ${S.points.length}/5${S.slogan || S.custom.trim() ? '' : ' · нужен лозунг'}`;
-  const nextLabel = S.step === 6 ? 'К выборам' : id === 'vote' && S.voted ? 'Разбор' : 'Далее';
+  const nextLabel = id === 'camp' ? 'К регистрации' : id === 'board' ? 'Разбор' : 'Далее';
   $('#bar').innerHTML = `${S.step > 0 ? '<button class="btn ghost" id="back">Назад</button>' : ''}<div class="info">${info}</div>
-    ${S.step < STEPS.length - 1 && (id !== 'vote' || S.voted) ? `<button class="btn" id="next" ${ok ? '' : 'disabled'}>${nextLabel}</button>` : ''}`;
+    ${S.step < STEPS.length - 1 && (id !== 'reg' || S.submitted) ? `<button class="btn" id="next" ${ok ? '' : 'disabled'}>${nextLabel}</button>` : ''}`;
   const b = $('#back'); if (b) b.onclick = () => go2(S.step - 1);
   const n = $('#next'); if (n) n.onclick = () => { if (stepOk(S.step)) go2(S.step + 1); };
 }
 function render() {
+  if (TEACHER) { $('#steps').innerHTML = ''; $('#bar').style.display = 'none'; $('#app').innerHTML = `<section class="screen">${V.teacher()}</section>`; V.teacher.bind(); return; }
   const id = STEPS[S.step].id;
   $('#app').innerHTML = `<section class="screen">${V[id]()}</section>`;
   if (V[id].bind) V[id].bind();
-  if (locked() && S.step < 7) document.querySelectorAll('#app button.opt,#app .point,#app .party,#app .stepper button,#app input,#app textarea').forEach(el => { el.style.pointerEvents = 'none'; if ('disabled' in el) el.disabled = true; });
+  if (locked() && S.step < STEPS.findIndex(s => s.id === 'reg')) document.querySelectorAll('#app button.opt,#app .point,#app .party,#app .stepper button,#app input,#app textarea').forEach(el => { el.style.pointerEvents = 'none'; if ('disabled' in el) el.disabled = true; });
   renderSteps(); renderBar();
 }
-if (S.step > firstBad() && !S.voted) S.step = firstBad();
+if (S.step > firstBad() && !S.submitted) S.step = firstBad();
 render();
+startPoll();
 })();
